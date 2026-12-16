@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,17 @@ class Smoke(unittest.TestCase):
                         self.assertEqual(h.structured_content["external_calls"],0)
                     out=await s.call_tool("job_status",{"job_id":job})
                     self.assertEqual(out.structured_content["state"],"awaiting_operator")
+                    if name=="flow":
+                        media=Path(tmp)/"test.png"
+                        cmd=[sys.executable,SERVER,"import-result",job,str(media)]
+                        media.write_bytes(b"not a png")
+                        self.assertNotEqual(subprocess.run(cmd,env=env,capture_output=True).returncode,0)
+                        media.write_bytes(base64.b64decode(
+                            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+WqJ0AAAAASUVORK5CYII="))
+                        result=json.loads(subprocess.check_output(cmd,env=env))
+                        self.assertEqual(result["filename"],"result.png")
+                        self.assertEqual(result["state"],"imported")
+                        self.assertEqual(result["sha256"],(await s.call_tool("job_status",{"job_id":job})).structured_content["sha256"])
                     if name=="flow_music":
                         media=Path(tmp)/"test.wav"
                         media.write_bytes(b"fake")

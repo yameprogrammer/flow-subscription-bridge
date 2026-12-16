@@ -1,55 +1,72 @@
 # Flow Subscription Bridge
 
-An unofficial local MCP server for handing creative jobs across Codex, Claude Code, and Antigravity. It prepares jobs for people who already use Google Flow or Flow Music in their browser. It is not affiliated with Google and does not call a Google generation API.
+An unofficial local MCP bridge for keeping Google Flow and Flow Music jobs, browser handoffs, and downloaded originals together. It does not call Google generation APIs, transmit account credentials, or buy credits. A separate browser performs actions using the user's own session and permissions.
 
-**v0.2 is a local prototype.** The server returns a browser handoff with a prompt and an official service link. It does not open browsers, sign in, submit prompts, upload files, download media, or spend credits. The simulation exercises multi-agent coordination with local fixtures only.
+**Release candidate:** preview is the default for installers below. Live image is opt-in. Live Music is experimental: if the official UI does not explicitly display the exact total cost and one output, live generation must stop. See [what was actually tested](RELEASE-CHECKLIST.md).
 
-## Quick start
+## 1. Install in a stable directory
 
-Requires Python 3.11 or newer. Windows with Python 3.11 is tested.
+Clone this repository once into a path you will keep. Python 3.11 is the tested baseline. Run these commands in the checkout.
 
-```text
-python -m venv .venv
-# Activate .venv for your shell before the next commands.
-python -m pip install -r requirements.txt
-python -m unittest -v
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest -v
 ```
 
-Activate the virtual environment before installing or testing, or use its Python executable directly (`.venv/Scripts/python.exe` on Windows, `.venv/bin/python` on macOS/Linux).
+On macOS/Linux, use `python3.11 -m venv .venv` and `./.venv/bin/python`. The tests use temporary databases and files; they do not generate media or spend credits.
 
-### Connect an MCP client
+## 2. Register your client once
 
-Use your virtual environment's absolute Python path and the absolute path to `bridge.py`. The examples use placeholders; replace them before running.
+**Codex or Claude Code:** run one of the following. It **prints** commands; it does not edit either client's configuration. Run the printed check first. If the name is already in use, inspect its scope and paths instead of replacing it. Only run the remove command if you want to undo your own registration.
 
-```text
-codex mcp add flow-bridge -- "<venv-python>" "<repo>/bridge.py"
-claude mcp add --transport stdio flow-bridge -- "<venv-python>" "<repo>/bridge.py"
+```powershell
+.\.venv\Scripts\python.exe tools/client_setup.py codex
+.\.venv\Scripts\python.exe tools/client_setup.py claude
 ```
 
-For Antigravity, add the following entry using the client’s MCP configuration:
+The commands use each client's own registration CLI and absolute paths. Claude uses user scope explicitly. See [Codex MCP](https://developers.openai.com/codex/mcp/) and [Claude Code MCP](https://code.claude.com/docs/en/mcp). The configuration is user-wide on that computer, not shared with other people.
 
-```json
-{"mcpServers":{"flow-bridge":{"command":"<venv-python>","args":["<repo>/bridge.py"]}}}
+**Antigravity:** the installer writes a single user-level entry, preserves unrelated entries, and refuses to overwrite an entry it cannot identify. Start in core mode.
+
+```powershell
+.\.venv\Scripts\python.exe tools/antigravity_setup.py install
+.\.venv\Scripts\python.exe tools/antigravity_setup.py check
 ```
 
-Start with `draft_job` and `browser_handoff`. The browser and account remain under the user’s control. If the user produces media separately, the local operator can run `python bridge.py import-result JOB_ID PATH` to register it, then use `job_status` to check the recorded hash. The bridge is not an authentication or permission boundary between clients on the same computer. Only connect trusted local clients. Don’t expose this service to the internet.
+To switch an installer-owned entry, remove it with the **old** mode, then install with the new one, using the same checkout and venv. For example, `remove --mode core`, then `install --mode live-image`. Arguments are appended to `tools/antigravity_setup.py`. Modes are `core`, `live-image`, `live-music`, and `live-media`. This changes tool exposure, not what a browser is authorized to do. In Antigravity, restart `flow_bridge` in the MCP manager and open a fresh conversation. An old workspace entry with the same name can override the user entry; compare scopes before changing anything. Uninstalling an entry does not delete jobs or results.
 
-## Zero-credit simulation
+## 3. Verify from another project
 
-`python -m unittest -v` runs two integration tests against the official MCP SDK over stdio. The tests use synthetic files and a temporary database. For an interactive simulation, draft a synthetic job, then run:
+Ask the agent to use only `flow_bridge.job_status` for an existing job ID. If you have none, create a `draft_job` with a disposable title and prompt, then look it up. No website, upload, or generation is needed. With an imported result, compare the ID, state, byte count and SHA-256 in both clients. If the tool is absent, check registration scope and restart. If the tool responds “Unknown job ID,” check that both clients point to the same absolute `FLOW_BRIDGE_DIR` on the **same machine**. Local browser capabilities are separate from MCP availability.
 
-```text
-python bridge.py pilot-prepare JOB_ID sim-local 8 10
-```
+## Preview and manual import
 
-Those integers are **simulated** cost and budget, not prices. In an MCP client, call `pilot_claim`, then `pilot_attempt` with the returned token, simulated cost 8 and one simulated output. Another instance can read the result state and call `pilot_observe` with a fake receipt such as `sim-demo`. Import a synthetic fixture with the local CLI to finish. Never perform a browser submit based on a simulation response.
+`draft_job` saves a local draft; `browser_handoff` returns a prompt and provider link, not authorization. If you create and download an original yourself, run `python bridge.py import-result JOB_ID PATH` using the project venv, then check `job_status`. Normal preview does not open a browser, upload, submit, or spend credits.
 
-Default storage is the ignored `local-state/` directory. It contains real prompts and any imported files, so do not share it. For separate profiles, set `FLOW_BRIDGE_DIR` to an absolute local path. Multiple clients cooperate only if they use the same database on the same computer. Do not place it on a network or sync share.
+The ignored `local-state/` contains private prompts, status and results. Keep it off shared drives and out of Git. Its location can be set with an absolute `FLOW_BRIDGE_DIR`. The bridge is **not** a security boundary between local programs running as the same user. Connect only trusted clients and do not expose this stdio server publicly.
 
-More: [Pilot design and limitations (Korean)](BROWSER-PILOT.md) · [Codex MCP](https://developers.openai.com/codex/mcp/) · [Claude Code MCP](https://code.claude.com/docs/en/mcp) · [Antigravity MCP](https://antigravity.google/docs/ide/mcp/).
+## Optional live modes
 
-한국어 요약: 기존 웹 구독을 활용하기 위해 여러 에이전트가 로컬 작업을 공유하는 실험용 MCP입니다. 현재 브라우저 자동 생성은 지원하지 않습니다.
+### Flow image (Antigravity, Windows)
 
-## License
+The operator first runs `python bridge.py authorize-flow-image JOB_ID --minutes 15`. The browser must verify image mode, **one output and 0 credits**, then use `flow_image_plan` / `flow_image_arm`. After arm there is only one permitted submission; never resubmit to resolve uncertainty. If Antigravity saves the approved original in its browser sandbox, pass the verified project URL, exact basename and `browser_session_id` to `flow_image_collect`. Do not copy it to Downloads or scan other sessions. The ordinary Downloads basename route remains available for image only.
 
-[MIT](LICENSE).
+### Flow Music (experimental, Antigravity on Windows)
+
+Use [Flow Music's official site](https://www.flowmusic.app/). Its [plan pricing](https://www.flowmusic.app/pricing) describes credits but **does not establish the quote shown for a particular job**. A remaining balance, per-item estimate, or lack of a cost display is not a quote.
+
+1. Draft a `flow_music` job. Inspect the official browser UI without submitting. Continue only if it explicitly shows **one output** and an exact **total** generation cost, including an explicit zero where applicable.
+2. The owner separately authorizes the matching total with `python bridge.py authorize-flow-music JOB_ID --credits N --minutes 15` in the same state directory. Replace `N` with the observed total. Do not choose a number to guess the price.
+3. After `flow_music_plan`, re-check the unchanged prompt, one output, exact total and browser session. Arm with `flow_music_arm`; the tool records an uncertain outcome **before** the agent submits once. An absent, ambiguous, or changed quote means stop. If the response is uncertain or the browser closes, do not click again or reauthorize the same job.
+4. After the browser grants and saves the original WAV, use `flow_music_collect` with that session URL, exact browser session UUID and basename. No fallback to arbitrary paths, other sessions, copied downloads, or converted files. If this chain cannot be verified, leave the result uncollected or use the separate manual workflow without retrying the submission.
+
+The bridge can enforce local job state and input constraints. Browser observations are supplied by the agent and are not independently verified by MCP. Never bypass the browser's own prompts or the provider's limits. The music path is not considered end-to-end verified until an actual approved run demonstrates these steps.
+
+## 한국어 안내
+
+한 번 설치하면 같은 PC의 다른 프로젝트에서도 연결할 수 있습니다. 처음에는 기본 모드로 초안 등록과 결과 조회만 확인하세요. 이미지 생성은 Antigravity에서 0크레딧 1회 검증을 마쳤습니다. 음악은 브라우저에서 직접 만든 뒤 WAV를 등록하는 방식이 검증됐고, 에이전트 실행은 실험 단계입니다. 생성 버튼 앞에서 결과 수와 총 크레딧을 확인할 수 없다면 수동 모드를 사용하세요.
+
+## Development and license
+
+[Release and evidence checklist](RELEASE-CHECKLIST.md) · [Synthetic pilot notes](BROWSER-PILOT.md) · [MIT license](LICENSE).
