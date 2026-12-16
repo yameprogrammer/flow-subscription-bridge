@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+local-state/
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.db
+.codex/
+.agents/
+.mcp.json
