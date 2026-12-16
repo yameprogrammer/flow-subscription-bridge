@@ -2,11 +2,11 @@
 
 An unofficial local MCP bridge for keeping Google Flow and Flow Music jobs, browser handoffs, and downloaded originals together. It does not call Google generation APIs, transmit account credentials, or buy credits. A separate browser performs actions using the user's own session and permissions.
 
-**Release candidate:** preview is the default for installers below. Live image is opt-in. Live Music is experimental: if the official UI does not explicitly display the exact total cost and one output, live generation must stop. See [what was actually tested](RELEASE-CHECKLIST.md).
+**v0.3.0-rc.1 release candidate:** preview is the default for installers below. Live image is opt-in. Live Music is experimental: if the official UI does not explicitly display the exact total cost and one output, live generation must stop. See [what was actually tested](RELEASE-CHECKLIST.md).
 
 ## 1. Install in a stable directory
 
-Clone this repository once into a path you will keep. Python 3.11 is the tested baseline. Run these commands in the checkout.
+Clone the candidate tag into a stable path: `git clone --branch v0.3.0-rc.1 https://github.com/yameprogrammer/flow-subscription-bridge.git`. Python 3.11 is the tested baseline. Run these commands in the checkout.
 
 ```powershell
 py -3.11 -m venv .venv

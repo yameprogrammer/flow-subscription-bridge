@@ -8,7 +8,8 @@ This is an unofficial Windows-first candidate. Core preview is suitable for onbo
 | Antigravity App, Windows, Flow image | One 0-credit image, approved 2K download, direct collection from the browser session; PNG byte count and SHA-256 checked independently | Verified live |
 | Codex app-server, Windows | `job_status` read the same Antigravity image job from outside the plugin checkout; bytes and SHA-256 matched | Verified local RPC, not model-driven chat |
 | Codex and Claude Code setup CLI, Windows | User-level register, inspect outside checkout, and unregister in isolated settings | Verified without changing personal configuration |
-| Codex agent chat / Claude Code agent chat | Model independently calls `job_status` using its normal session | Not verified |
+| Codex desktop chat, Windows | The user queried Antigravity's previously imported PNG via `job_status`; state, size and full SHA-256 matched | Verified in normal chat |
+| Claude Code, Windows, user-level | `claude mcp get` reported connected outside the checkout; signed-in model tool call not run | Transport verified; chat unverified |
 | Flow Music, browser followed by local manual import | One original WAV previously generated in the browser and registered; job visible in Antigravity | Verified manual path only |
 | Flow Music, Antigravity live generation | Exact visible one-output quote, fresh owner authorization, single submit, approved WAV direct import | Not verified live; experimental |
 | Flow Music WAV direct collection guard | Existing official WAV revalidated in a temporary local job/store; bytes and SHA-256 matched | File handling only, no new provider request |
