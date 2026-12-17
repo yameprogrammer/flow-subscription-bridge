@@ -18,6 +18,50 @@ class Smoke(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             asyncio.run(self.check(tmp))
 
+    def test_jobs_are_shared_across_workspaces_only_for_same_state(self):
+        with TemporaryDirectory() as tmp:
+            asyncio.run(self.check_workspace_state(Path(tmp)))
+
+    async def check_workspace_state(self, root):
+        async def call(workspace, state, tool, arguments):
+            workspace.mkdir(exist_ok=True)
+            env = {**os.environ, "FLOW_BRIDGE_DIR": str(state), "PYTHONUTF8": "1"}
+            params = StdioServerParameters(
+                command=sys.executable, args=[SERVER], env=env, cwd=str(workspace)
+            )
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.call_tool(tool, arguments)
+
+        state = root / "shared state"
+        draft = await call(
+            root / "project one", state, "draft_job",
+            {"service": "flow", "title": "Connection check", "prompt": "A paper boat"},
+        )
+        self.assertFalse(draft.is_error, draft)
+        job_id = draft.structured_content["id"]
+        workspace = root / "project two"
+        status = await call(workspace, state, "job_status", {"job_id": job_id})
+        self.assertFalse(status.is_error, status)
+        self.assertEqual(status.structured_content["state"], "awaiting_operator")
+        self.assertIsNone(status.structured_content["filename"])
+
+        for tool, extra in (
+            ("job_status", {}),
+            ("browser_handoff", {"client": "codex"}),
+        ):
+            with self.subTest(tool=tool):
+                separate = await call(
+                    workspace, root / "other state", tool, {"job_id": job_id, **extra}
+                )
+                self.assertTrue(separate.is_error)
+                self.assertTrue(any(
+                    "Unknown job ID." in getattr(part, "text", "")
+                    and "FLOW_BRIDGE_DIR" in getattr(part, "text", "")
+                    for part in separate.content
+                ), separate)
+
     async def check(self,tmp):
         env={**os.environ,"FLOW_BRIDGE_DIR":tmp,"PYTHONUTF8":"1"}
         p=StdioServerParameters(command=sys.executable,args=[SERVER],env=env)

@@ -4,6 +4,8 @@ An unofficial local MCP server for handing creative jobs across Codex, Claude Co
 
 **v0.2 is a local prototype.** The server returns a browser handoff with a prompt and an official service link. It does not open browsers, sign in, submit prompts, upload files, download media, or spend credits. The simulation exercises multi-agent coordination with local fixtures only.
 
+**Choosing a version:** This branch is the v0.2 local preview. For the newer client setup helpers or opt-in media workflows, see the [v0.3.0-rc.1 release candidate](../../releases/tag/v0.3.0-rc.1). Its live image and experimental live music modes are not available in v0.2.
+
 ## Quick start
 
 Requires Python 3.11 or newer. Windows with Python 3.11 is tested.
@@ -34,9 +36,21 @@ For Antigravity, add the following entry using the client’s MCP configuration:
 
 Start with `draft_job` and `browser_handoff`. The browser and account remain under the user’s control. If the user produces media separately, the local operator can run `python bridge.py import-result JOB_ID PATH` to register it, then use `job_status` to check the recorded hash. The bridge is not an authentication or permission boundary between clients on the same computer. Only connect trusted local clients. Don’t expose this service to the internet.
 
+## Verify the connection without spending credits
+
+1. From any project other than the bridge checkout, ask your agent to use only the Flow Bridge MCP tools to create a draft with service `flow`, title `Connection check`, and prompt `A paper boat on a desk`. Have it report the job ID. No browser is needed.
+2. In another project or MCP client on the same computer, use `job_status` with that ID. Expect `awaiting_operator` and no result file.
+3. Optionally call `browser_handoff` for the same ID. Expect `execution_mode: preview_only` and `external_calls: 0`. The returned link is not permission to generate anything.
+
+| What you see | What to check |
+| --- | --- |
+| The tools are missing | Check that the client registered the server for the current project or user and that it points to the virtual environment's Python and `bridge.py` by absolute path. Reload the MCP server or start a new session. |
+| `Unknown job ID.` | Confirm the ID and compare the two clients' state locations. If both use the default, both must launch the same checkout of `bridge.py`. If either sets `FLOW_BRIDGE_DIR`, configure both to use the same absolute local state directory and restart them. |
+| You see a handoff but no generated file | That is expected: the default workflow does not generate or download media. |
+
 ## Zero-credit simulation
 
-`python -m unittest -v` runs two integration tests against the official MCP SDK over stdio. The tests use synthetic files and a temporary database. For an interactive simulation, draft a synthetic job, then run:
+`python -m unittest -v` runs integration tests against the official MCP SDK over stdio. The tests use synthetic files and a temporary database. For an interactive simulation, draft a synthetic job, then run:
 
 ```text
 python bridge.py pilot-prepare JOB_ID sim-local 8 10

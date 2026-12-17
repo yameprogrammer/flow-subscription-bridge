@@ -53,6 +53,16 @@ def lookup(con, job_id):
         raise ValueError("Unknown job ID.")
     return row
 
+def lookup_for_client(con, job_id):
+    try:
+        return lookup(con, job_id)
+    except ValueError as exc:
+        raise ToolError(
+            f"{exc} Check the ID and confirm both clients use the same local state directory "
+            "(FLOW_BRIDGE_DIR)."
+        ) from None
+
+
 def public(row):
     out = {k: row[k] for k in ("id","service","title","state","filename","byte_count","sha256")}
     out["relative_result"] = "results/" + row["id"] + "/" + row["filename"] if row["filename"] else None
@@ -79,7 +89,7 @@ def draft_job(
 def job_status(job_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]) -> dict[str, Any]:
     """Read a specific local job. The server does not know the provider's generation status."""
     with db() as con:
-        row=lookup(con,job_id)
+        row = lookup_for_client(con, job_id)
         result = public(row)
         run = con.execute("SELECT * FROM pilot_runs WHERE job_id=?", (job_id,)).fetchone()
         if run:
@@ -100,7 +110,7 @@ def browser_handoff(
 ) -> dict[str, Any]:
     """Return a prepared task to the calling agent's official browser tool. This does not invoke it."""
     with db() as con:
-        row = lookup(con, job_id)
+        row = lookup_for_client(con, job_id)
         if row["state"] != "awaiting_operator":
             raise ValueError("Do not resubmit a job with an imported result.")
         if con.execute("SELECT 1 FROM pilot_runs WHERE job_id=?", (job_id,)).fetchone():
