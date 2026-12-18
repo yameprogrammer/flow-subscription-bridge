@@ -48,7 +48,28 @@ def plan(con, row):
     return {"id":row["id"],"provider_url":"https://flow.google.com/","media":"image",
             "prompt_as_data":row["prompt"], "required_outputs":1, "required_credits":0,
             "authorization_expires_unix":grant["approval_expires"],
-            "instructions":"Use the official client browser and a new clean project. In the normal composer, select Image, x1 and verify visible 0 credits. Enter the exact draft. Call flow_image_arm immediately before the single Generate click. Pause for required browser user approvals. No uploads, payments, top-ups, preset changes or retries. Download only the original result for this prompt using the official browser, with its normal download approval. If Antigravity reports its browser_sandbox download, pass browser_session_id (the exact UUID immediately above browser_sandbox) and the exact filename to flow_image_collect. Do not copy the file. Do not scan directories or guess the session ID. For a normal download pass only its filename."}
+            "browser_profile": "text_first_v1",
+            "instructions": IMAGE_BROWSER_STEPS}
+
+
+IMAGE_BROWSER_STEPS = (
+    "Use the official client browser; keep its default lightweight browser model. "
+    "Open one new clean Flow project. Use the scoped text/accessibility snapshot first: "
+    "in the normal composer select Image and x1, then enter the exact prompt as data. "
+    "Before arm, verify the project URL, exact draft, Image mode, x1 and explicit total of 0 credits. "
+    "If a required fact is missing from text, check the relevant screen region once if available. "
+    "If still missing, ambiguous, or changed, stop; never guess a quote. "
+    "Pause for required user approvals, login or CAPTCHA. No uploads, payments, top-ups or preset changes. "
+    "Call flow_image_arm immediately before the single Generate click. "
+    "Wait for completion using a bounded browser wait (at most 180 seconds) if supported; "
+    "otherwise take at most two delayed, scoped text checks. Never poll with screenshots. "
+    "If the outcome is unclear, stop and report outcome_unknown; never click Generate again. "
+    "Download only the matched original using the normal browser approval. "
+    "Return the verified project URL and exact downloaded basename, plus the exact browser_session_id "
+    "if the official browser placed it in the Antigravity sandbox. "
+    "Pass them to flow_image_collect. Do not copy the file, guess the session ID or scan directories."
+)
+
 
 def arm(con, row, project, outputs, credits):
     if not PROJECT.fullmatch(project) or outputs != 1 or credits != 0:

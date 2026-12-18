@@ -50,7 +50,16 @@ class LiveFlow(unittest.TestCase):
                 self.assertTrue((await req("plan")).is_error)
                 subprocess.run([sys.executable,str(BRIDGE),"authorize-flow-image",job],
                                env=env,capture_output=True,check=True)
-                self.assertEqual((await req("plan")).structured_content["required_credits"],0)
+                plan=(await req("plan")).structured_content
+                self.assertEqual(plan["required_credits"],0)
+                self.assertEqual(plan["required_outputs"],1)
+                self.assertEqual(plan["prompt_as_data"],"Light blue glass.")
+                self.assertEqual(plan["browser_profile"],"text_first_v1")
+                for safeguard in ("text/accessibility snapshot", "never guess a quote",
+                                  "flow_image_arm", "Never poll with screenshots",
+                                  "outcome_unknown", "never click Generate again",
+                                  "flow_image_collect"):
+                    self.assertIn(safeguard,plan["instructions"])
                 for project, count, cost in (("https://example.test",1,0),(PROJECT,2,0),(PROJECT,1,5)):
                     self.assertTrue((await req("arm",project_url=project,outputs=count,credits=cost)).is_error)
                 armed=await req("arm",project_url=PROJECT,outputs=1,credits=0)

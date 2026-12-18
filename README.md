@@ -52,6 +52,23 @@ The ignored `local-state/` contains private prompts, status and results. Keep it
 
 The operator first runs `python bridge.py authorize-flow-image JOB_ID --minutes 15`. The browser must verify image mode, **one output and 0 credits**, then use `flow_image_plan` / `flow_image_arm`. After arm there is only one permitted submission; never resubmit to resolve uncertainty. If Antigravity saves the approved original in its browser sandbox, pass the verified project URL, exact basename and `browser_session_id` to `flow_image_collect`. Do not copy it to Downloads or scan other sessions. The ordinary Downloads basename route remains available for image only.
 
+#### Lightweight image browser run
+
+The image plan now returns `browser_profile: text_first_v1`. Give the plan to the
+client's official browser in one handoff. Use labels and a scoped text snapshot
+first. If a required preflight fact is absent there, inspect it visually once;
+stop rather than guessing a missing total. At the Generate boundary, return the
+verified quote for `flow_image_arm`, then resume the same tab after it succeeds.
+During generation use a bounded browser wait, or at most two delayed text checks.
+If the outcome is unclear, recover the existing result separately; never submit again.
+
+The browser still uses its own signed-in session, tools and permission prompts.
+This is a client instruction profile, not a headless browser or an enforced
+token cap. For a fair A/B test, use the same model and a fresh session for each
+run. Record browser tool calls, screenshot count, elapsed time and available
+usage readings, separately from Google Flow credits. The bridge does not infer
+token totals from filenames or file sizes. No change to Flow Music.
+
 ### Flow Music (experimental, Antigravity on Windows)
 
 Use [Flow Music's official site](https://www.flowmusic.app/). Its [plan pricing](https://www.flowmusic.app/pricing) describes credits but **does not establish the quote shown for a particular job**. A remaining balance, per-item estimate, or lack of a cost display is not a quote.
